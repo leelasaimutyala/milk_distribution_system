@@ -1,140 +1,133 @@
 # Milk Distribution System
 
-A small web app for managing daily milk collection and delivery records. I built it around the workflow of a local dairy: add suppliers and customers, record morning/evening milk entries, manage rates, track customer balances, record payments, and generate simple reports.
+An Android app for a small dairy. It keeps the daily record of milk collected from suppliers and sold to customers, and works out what each person is owed. I built it around how a local dairy actually runs: two sessions a day (AM and PM), cow and buffalo milk priced differently, and suppliers paid by fat percentage.
 
-The app is intentionally lightweight. The frontend is plain HTML, CSS, and JavaScript. The backend is FastAPI with SQLAlchemy, and it can run locally with SQLite or in the cloud with Postgres.
+The app keeps its own database on the phone, so it works without internet. Changes are copied to the owner's Google Drive when there is a connection, and that is how several phones stay in step. There is no server to rent or look after.
 
-## What It Does
+## Screenshots
 
-- Supplier milk entry with litres, fat, milk type, shift, and calculated amount
-- Customer milk entry using the configured customer milk rate
-- AM/PM shift tracking
-- Supplier and customer management
-- Customer balance tracking
-- Payment settlement
-- Dairy sale entries
-- Reports with AM, PM, and combined totals
-- PWA support for installing from Android Chrome
+The numbers and names below are made up.
 
-## Tech Stack
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/dashboard.png" width="180"><br>Home: today at a glance</td>
+    <td align="center"><img src="docs/screenshots/dashboard-suppliers.png" width="180"><br>Tap a row for the details</td>
+    <td align="center"><img src="docs/screenshots/dashboard-person.png" width="180"><br>One supplier, cow and buffalo split by AM and PM</td>
+    <td align="center"><img src="docs/screenshots/dark-theme.png" width="180"><br>Dark theme</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/supplier-entries.png" width="180"><br>Entries with filters</td>
+    <td align="center"><img src="docs/screenshots/edit-entry.png" width="180"><br>Correcting an entry</td>
+    <td align="center"><img src="docs/screenshots/cash-sale.png" width="180"><br>Cash sale, no customer ID</td>
+    <td align="center"><img src="docs/screenshots/daily-check.png" width="180"><br>Daily check</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/import-excel.png" width="180"><br>Import from Excel</td>
+    <td align="center"><img src="docs/screenshots/menu.png" width="180"><br>Menu</td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
 
-- Frontend: HTML, CSS, JavaScript
-- Backend: FastAPI
-- Database: SQLite locally, Postgres in production
-- ORM: SQLAlchemy
-- Mobile install: PWA
-- Suggested deployment:
-  - Frontend: Cloudflare Pages
-  - Backend: Render Free Web Service
-  - Database: Neon Free Postgres
+## What it does
 
-## Project Structure
+- Supplier entries: litres, fat, milk type and session. The amount is litres x fat x rate / 10.
+- Customer entries: litres x rate. Cash buyers without an ID have their own entry type.
+- Dairy entries, customer payments, and a running balance for each customer.
+- Entries can be corrected or deleted. Editing shows what changes (for example 14 L to 1.4 L) and asks before saving. A warning appears when the litres are far from a person's usual amount, which catches a missing decimal point.
+- The home dashboard totals suppliers, customers and dairy for today, the current fortnight (1st to 15th, 16th to month end), the month or any dates. Each total opens down to the person and then to every entry, and can be filtered by AM or PM and by cow or buffalo.
+- A daily check compares what was collected with what was sold and sent to the dairy. After allowing about 100 ml per supplier entry for the fat test sample, a margin that is too high or too low points to a forgotten or mistyped entry. It also lists regular suppliers who have not been entered yet.
+- Reports for any date range, exported as CSV.
+- Suppliers, customers and a whole month of entries can be imported from Excel, with a preview and an undo. Sample files are in `templates/`.
+- Light and dark themes, following the phone. Layouts hold up with the phone's text size set to large.
+- Login is a one-time code sent to the person's Gmail. The owner adds and removes people from inside the app.
+- Backup to a file, and restore of anything missing.
+
+## How it works
 
 ```text
-frontend/
-  index.html
-  app.js
-  styles.css
-  config.js
-  pwa/
-
-backend/
-  app/
-    main.py
-    models/
-    routers/
-    services/
-  requirements.txt
-  runtime.txt
-
-render.yaml
+phone (Android app)                          owner's Google account
+  screens + database on the phone  <--->  Apps Script  <--->  Google Drive folder
+  syncs when the app opens, after a save,   (login codes,       (the data files)
+  every 5 minutes while open, and about     one writer at a
+  every 5 hours in the background           time)
 ```
 
-## Local Setup
+Each record has a name built from what it is (for example the supplier, milk type, date and session of an entry), so two phones adding different entries never clash. If two phones change the same entry before syncing, the later change is kept and both versions are shown in the app so someone can check. Customer balances are always calculated from the entries and payments rather than stored, so they cannot drift apart between phones.
 
-Start the backend:
+## Project layout
 
-```bash
+```text
+frontend/        The screens and the logic, plain HTML, CSS and JavaScript
+  store.js         database on the phone, business rules, sync
+  account.js       login, sync status, the Sync & Users page
+  summary.js       totals for the dashboard and the daily check
+  dashboard.js     home dashboard and daily check screens
+  entries.js       entry lists, edit and delete
+  xlsx.js          reads .xlsx files without a library
+  importer.js      works out what an Excel import would change
+  importpage.js    the import screen
+  shell.js         menu, navigation, theme, Back button
+android/         Android project that wraps the screens in a WebView
+drive-backend/   Google Apps Script that stores the data in Drive
+templates/       Sample Excel files for importing suppliers and customers
+tests/           Sync, login, totals, editing and import tests
+tools/           Builds the personalised script, exports from the old server
+docs/            Screenshots
+```
+
+`backend/`, `scripts/`, `render.yaml` and the web-only files in `frontend/` (`pwa/`, `storage/`, `config.js`, `build-config.js`) belong to the first version of this project, a FastAPI server with a Postgres database. The app no longer uses them. They are still here because `tools/export_from_old_server.py` reads from that server.
+
+## The FastAPI backend
+
+The first version of this project was a normal web app: a FastAPI service with SQLAlchemy models and a Postgres database, deployed on Render with the frontend on Cloudflare Pages. That code is still in `backend/` and still runs.
+
+- Routers for suppliers, customers, transactions, dairy sends, payments, rates and fortnight reports, with Pydantic schemas for validation.
+- A service layer (`backend/app/services/`) that holds the pricing and report logic, so the routers stay thin.
+- Rates are stored per milk type and person type and can be changed through the API.
+- `scripts/init_db.py` and `scripts/init_rates.py` create the tables and the default rates.
+
+To run it locally:
+
+```text
+pip install -r backend/requirements.txt
+python scripts/init_db.py
+python scripts/init_rates.py
 cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --reload
 ```
 
-Start the frontend from the project root:
+It uses a local SQLite file unless `DATABASE_URL` is set, so Postgres is optional. Then open http://localhost:8000/docs for the interactive API docs. I moved the app to Google Drive because a free hosted server sleeps when idle and the free database expires, which is a poor fit for something people open every morning and evening.
 
-```bash
-cd frontend
-python -m http.server 5500
-```
+## Setting it up
 
-Open:
+Installing on phones and connecting Google Drive is covered step by step in [ANDROID_SETUP_GUIDE.md](ANDROID_SETUP_GUIDE.md).
+
+## Building
+
+You need JDK 17, the Android SDK (platform 34 and build-tools 34), and Python 3 and Node 22 for the script and the tests.
+
+1. Create `drive-backend/people.json` from `drive-backend/people.example.json`, with the owner's Gmail and anyone else who may log in. It is not committed.
+2. Run `python tools/make_drive_script.py`. It writes `drive-backend/PASTE_INTO_GOOGLE.gs`, which you paste into a new project at script.google.com.
+3. Put the SDK location in `android/local.properties` (`sdk.dir=...`).
+4. Make a signing key and keep it safe. Phones refuse an update that is signed with a different key.
+
+   ```text
+   keytool -genkeypair -keystore android/keystore/milk-app.jks -alias milk-app -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+   Then create `android/keystore/keystore.properties` containing `password=` followed by the password you chose.
+5. In `android/`, run `gradlew assembleRelease`. The APK is `android/app/build/outputs/apk/release/app-release.apk`. Raise `versionCode` in `app/build.gradle` for every build you hand out.
+
+## Tests
 
 ```text
-http://127.0.0.1:5500
+node --test tests
 ```
 
-## Cloud Setup
+The tests run the real Apps Script code against a simulated Google, with several phones syncing over bad connections. `tests/parity.test.js` compares the phone's calculations with the original server and only runs when `OLD_API` points at one.
 
-### 1. Create Neon Database
+## Things to know
 
-Create a free Neon project and copy the Postgres connection string.
-
-Use it as the backend `DATABASE_URL`.
-
-### 2. Deploy Backend On Render
-
-This repo includes `render.yaml`, so Render can detect the backend settings.
-
-Render settings:
-
-```text
-Root Directory: backend
-Build Command: pip install -r requirements.txt
-Start Command: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-```
-
-Environment variables:
-
-```text
-DATABASE_URL=<your Neon Postgres URL>
-FRONTEND_ORIGINS=<your Cloudflare Pages URL>
-```
-
-For early testing, `FRONTEND_ORIGINS=*` is okay. For a public project, set it to the exact Cloudflare Pages URL.
-
-### 3. Deploy Frontend On Cloudflare Pages
-
-Cloudflare Pages settings:
-
-```text
-Build command: node frontend/build-config.js
-Build output directory: frontend
-```
-
-Environment variable:
-
-```text
-MILK_API_URL=https://your-render-backend.onrender.com
-```
-
-The build script writes `frontend/config.js`, so the deployed frontend knows where the API lives.
-
-## Android Install
-
-After deploying the frontend:
-
-1. Open the Cloudflare Pages URL in Android Chrome.
-2. Use the browser menu.
-3. Tap **Install app** or **Add to Home screen**.
-
-The app will open like a basic mobile application and will use the cloud backend/database.
-
-## Notes
-
-Render Free is good for a demo or small personal project, but it can sleep after inactivity. The first request after sleep can be slow.
-
-Do not use a local SQLite file on Render for real records. Render's free filesystem is not persistent. This project is set up to use Neon Postgres in production.
-
-## Status
-
-The app is usable for core dairy entry workflows. I still want to improve the UI for small screens and add a cleaner login/user system before using it for anything sensitive.
+- The APK is installed directly, not from the Play Store. Google is adding extra steps for apps from outside the Play Store during 2027, which the setup guide explains.
+- The Apps Script runs under the owner's Google account and the data lives in the owner's Drive. If that account is lost, so is the data, so use the backup button now and then.

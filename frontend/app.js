@@ -1,20 +1,5 @@
-﻿// Simple test to see if JS loads
-console.log("JavaScript file loaded successfully!");
-console.log("Current URL:", window.location.href);
-console.log("Document readyState:", document.readyState);
-
-// Temporary offline storage functions
-async function saveOfflineEntry(data) {
-    console.log("Offline save:", data);
-}
-
-async function getOfflineEntries() {
-    return [];
-}
-
-async function deleteOfflineEntry(id) {
-    console.log("Offline delete:", id);
-}
+﻿// Screens. Data access goes through apiFetch() (account.js), which is answered by
+// the on-phone database in store.js.
 
 async function parseErrorResponse(response) {
     const text = await response.text();
@@ -31,11 +16,7 @@ async function parseErrorResponse(response) {
 }
 
 function getNetworkErrorMessage(error) {
-    if (error instanceof TypeError) {
-        return "Could not reach the API. Check the backend URL, CORS settings, and whether the Render service is awake.";
-    }
-
-    return error.message || "Network request failed";
+    return error.message || "Could not save on this phone";
 }
 
 function parseCurrencyAmount(value) {
@@ -47,13 +28,15 @@ function formatMoney(amount) {
     return "Rs. " + (Number(amount) || 0).toFixed(2);
 }
 
+function csvText(value) {
+    return `"${String(value).replace(/"/g, '""')}"`;
+}
+
 function getRateValue(milkType, personType) {
     return rates[`${milkType}_${personType}`] || 0;
 }
 
-const configuredApiUrl = window.MILK_API_URL || localStorage.getItem("MILK_API_URL");
-const API = configuredApiUrl ||
-    `${window.location.protocol}//${window.location.hostname || "127.0.0.1"}:8000`;
+const API = "";
 
 let milk_type = "buffalo";
 let shift = "AM";
@@ -70,6 +53,10 @@ let dairyShift = "AM";
 
 // ---------- INIT ----------
 window.addEventListener("DOMContentLoaded", async () => {
+    if (location.hash === "#background") {
+        runBackgroundSync();
+        return;
+    }
     console.log("=== DOMContentLoaded fired ===");
     console.log("DOM is ready, starting initialization...");
     try {
@@ -140,12 +127,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     setupTabs();
     console.log("=== setupTabs() completed ===");
     console.log("=== Initialization complete ===");
+    startAccount();
 });
 
 // ---------- TABS ----------
 function setupTabs() {
     console.log("Setting up tabs...");
-    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabButtons = document.querySelectorAll('[data-tab]');
     console.log("Found tab buttons:", tabButtons.length);
     tabButtons.forEach(btn => {
         console.log("Attaching click listener to tab:", btn.getAttribute('data-tab'));
@@ -155,37 +143,6 @@ function setupTabs() {
             switchTab(tabName);
         });
     });
-}
-
-function switchTab(tabName) {
-    console.log("Switching to tab:", tabName);
-    // Hide all tabs
-    document.querySelectorAll(".tab-content").forEach(tab => {
-        tab.classList.remove("active");
-    });
-
-    // Remove active from all buttons
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-        btn.classList.remove("active");
-    });
-
-    // Show selected tab
-    const targetTab = document.getElementById(tabName);
-    if (targetTab) {
-        targetTab.classList.add("active");
-        console.log("Activated tab:", tabName);
-    } else {
-        console.error("Tab not found:", tabName);
-    }
-
-    // Mark button as active
-    const targetButton = document.querySelector(`[data-tab="${tabName}"]`);
-    if (targetButton) {
-        targetButton.classList.add("active");
-        console.log("Activated button for tab:", tabName);
-    } else {
-        console.error("Button not found for tab:", tabName);
-    }
 }
 
 // ---------- EVENTS ----------
@@ -252,6 +209,9 @@ function attachEvents(){
     if (!customerPMBtn) console.error("customerPMBtn not found!");
     else customerPMBtn.addEventListener("click", () => setCustomerShift("PM"));
 
+    document.getElementById("regularModeBtn").addEventListener("click", () => setCashMode(false));
+    document.getElementById("cashModeBtn").addEventListener("click", () => setCashMode(true));
+
     const customerSaveBtn = document.getElementById("customerSaveBtn");
     if (!customerSaveBtn) console.error("customerSaveBtn not found!");
     else customerSaveBtn.addEventListener("click", saveCustomer);
@@ -303,38 +263,17 @@ function attachEvents(){
     console.log("All events attached successfully");
 }
 
-// ---------- TAB NAVIGATION ----------
-function switchTab(tabName){
-    // Hide all tabs
-    document.querySelectorAll(".tab-content").forEach(tab => {
-        tab.classList.remove("active");
-    });
-
-    // Remove active from all buttons
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-        btn.classList.remove("active");
-    });
-
-    // Show selected tab
-    const targetTab = document.getElementById(tabName);
-    if (targetTab) {
-        targetTab.classList.add("active");
-    }
-
-    // Mark button as active
-    const targetButton = document.querySelector(`[data-tab="${tabName}"]`);
-    if (targetButton) {
-        targetButton.classList.add("active");
-    }
-}
-
 // ---------- DATE ----------
 function setToday(){
-    let today = new Date().toISOString().split("T")[0];
+    stopEditing("supplier");
+    stopEditing("customer");
+    let today = localDay();
 
     // Set dates for supplier and customer tabs
     document.getElementById("supplierDate").value = today;
     document.getElementById("customerDate").value = today;
+    document.getElementById("dairyDate").value = today;
+    document.getElementById("checkDate").value = today;
 
     document.getElementById("startDate").max = today;
     document.getElementById("endDate").max = today;
@@ -345,24 +284,44 @@ function setDefaultReportDates(){
     let fortnightAgo = new Date(today);
     fortnightAgo.setDate(today.getDate() - 14);
 
-    document.getElementById("startDate").value = fortnightAgo.toISOString().split("T")[0];
-    document.getElementById("endDate").value = today.toISOString().split("T")[0];
+    document.getElementById("startDate").value = localDay(fortnightAgo);
+    document.getElementById("endDate").value = localDay(today);
 }
 
+function currentShift(){
+    return new Date().getHours() < 12 ? "AM" : "PM";
+}
+
+let clockShift = currentShift();
+
 function setDefaultShifts(){
-    const now = new Date();
-    const currentHour = now.getHours();
-    const currentShift = currentHour < 12 ? "AM" : "PM";
-    
+    clockShift = currentShift();
+
     // Set default shifts for supplier and customer forms
-    setSupplierShift(currentShift);
-    setCustomerShift(currentShift);
-    setDairyShift(currentShift);
-    
+    setSupplierShift(clockShift);
+    setCustomerShift(clockShift);
+    setDairyShift(clockShift);
+
     // Set default milk types
     setSupplierMilk("buffalo");
     setCustomerMilk("buffalo");
 }
+
+// The app can stay open past noon. Move empty forms to the new shift, but leave
+// an entry that is half typed as it is.
+function followClock(){
+    const now = currentShift();
+    if (now === clockShift) return;
+    clockShift = now;
+    checkShift = null; // the daily check follows the clock again
+
+    const empty = (...ids) => ids.every(id => !document.getElementById(id).value);
+    if (empty("supplierId", "supplierLitres", "supplierFat")) setSupplierShift(now);
+    if (empty("customerId", "customerLitres")) setCustomerShift(now);
+    if (empty("dairyLitres", "dairyFat", "dairySnf", "dairyAmount")) setDairyShift(now);
+}
+setInterval(followClock, 30000);
+document.addEventListener("visibilitychange", followClock);
 
 // ---------- BUTTONS ----------
 
@@ -390,7 +349,7 @@ function setReportType(type){
 // ---------- RATES ----------
 async function loadRates(){
     try {
-        let res = await fetch(API+"/rates/");
+        let res = await apiFetch(API+"/rates/");
         let data = await res.json();
 
         rates = {};
@@ -450,7 +409,7 @@ async function updateRate(){
     try {
         const oldRate = rates[`${selectedRateMilkType}_${ratePersonType}`];
 
-        let res = await fetch(`${API}/rates/${selectedRateMilkType}/${ratePersonType}`, {
+        let res = await apiFetch(`${API}/rates/${selectedRateMilkType}/${ratePersonType}`, {
             method: "PUT",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({ rate: newRate })
@@ -483,7 +442,7 @@ async function updateRate(){
 // ---------- SUPPLIERS ----------
 async function loadSuppliers(){
     try{
-        let res = await fetch(API+"/suppliers/");
+        let res = await apiFetch(API+"/suppliers/");
         let data = await res.json();
 
         suppliersMap = {};
@@ -502,7 +461,7 @@ function displaySuppliers(suppliers){
         html += `
             <div class="supplier-item">
                 <div class="supplier-info">
-                    <strong>ID:</strong> ${s.id} | <strong>Name:</strong> ${s.name}
+                    <strong>ID:</strong> ${s.id} | <strong>Name:</strong> ${escapeHtml(s.name)}
                 </div>
                 <div class="supplier-actions">
                     <button class="delete-btn" onclick="deleteSupplier(${s.id})">Delete</button>
@@ -529,7 +488,7 @@ async function addSupplier(){
     }
 
     try {
-        let res = await fetch(API+"/suppliers/", {
+        let res = await apiFetch(API+"/suppliers/", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
@@ -550,7 +509,7 @@ async function addSupplier(){
             await loadSuppliers();
         } else {
             const error = await parseErrorResponse(res);
-            supplierStatus.innerHTML = `<div class="notification error">${error || "Failed to add supplier"}</div>`;
+            supplierStatus.innerHTML = `<div class="notification error">${escapeHtml(error || "Failed to add supplier")}</div>`;
         }
     } catch (error) {
         supplierStatus.innerHTML = `<div class="notification error">${getNetworkErrorMessage(error)}</div>`;
@@ -561,7 +520,7 @@ window.deleteSupplier = async function(id){
     if (!confirm("Are you sure you want to delete this supplier?")) return;
 
     try {
-        let res = await fetch(`${API}/suppliers/${id}`, {
+        let res = await apiFetch(`${API}/suppliers/${id}`, {
             method: "DELETE"
         });
 
@@ -576,7 +535,7 @@ window.deleteSupplier = async function(id){
 // ---------- CUSTOMERS ----------
 async function loadCustomers(){
     try{
-        let res = await fetch(API+"/customers/");
+        let res = await apiFetch(API+"/customers/");
         let data = await res.json();
 
         customersMap = {};
@@ -598,7 +557,7 @@ function displayCustomers(customers){
         html += `
             <div class="supplier-item">
                 <div class="supplier-info">
-                    <strong>ID:</strong> ${c.id} | <strong>Name:</strong> ${c.name}
+                    <strong>ID:</strong> ${c.id} | <strong>Name:</strong> ${escapeHtml(c.name)}
                     <br><strong>Balance:</strong> <span class="${balanceClass}">${balanceText}</span>
                 </div>
                 <div class="supplier-actions">
@@ -626,7 +585,7 @@ async function addCustomer(){
     }
 
     try {
-        let res = await fetch(API+"/customers/", {
+        let res = await apiFetch(API+"/customers/", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
@@ -646,7 +605,7 @@ async function addCustomer(){
             await loadCustomers();
         } else {
             const error = await parseErrorResponse(res);
-            customerStatus.innerHTML = `<div class="notification error">${error || "Failed to add customer"}</div>`;
+            customerStatus.innerHTML = `<div class="notification error">${escapeHtml(error || "Failed to add customer")}</div>`;
         }
     } catch (error) {
         customerStatus.innerHTML = `<div class="notification error">${getNetworkErrorMessage(error)}</div>`;
@@ -657,7 +616,7 @@ window.deleteCustomer = async function(id){
     if (!confirm("Are you sure you want to delete this customer?")) return;
 
     try {
-        let res = await fetch(`${API}/customers/${id}`, {
+        let res = await apiFetch(`${API}/customers/${id}`, {
             method: "DELETE"
         });
 
@@ -681,7 +640,7 @@ async function makePayment(){
     }
 
     try {
-        let res = await fetch(API+"/payments/", {
+        let res = await apiFetch(API+"/payments/", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
@@ -702,74 +661,12 @@ async function makePayment(){
             await loadCustomers(); // Refresh to show updated balances
         } else {
             const error = await parseErrorResponse(res);
-            paymentStatus.innerHTML = `<div class="notification error">${error || "Failed to record payment"}</div>`;
+            paymentStatus.innerHTML = `<div class="notification error">${escapeHtml(error || "Failed to record payment")}</div>`;
         }
     } catch (error) {
         paymentStatus.innerHTML = `<div class="notification error">${getNetworkErrorMessage(error)}</div>`;
     }
 }
-
-// ---------- CALC ----------
-
-// ---------- SAVE ----------
-setInterval(async ()=>{
-    let data = await getOfflineEntries();
-
-    for(let d of data){
-        try{
-            await fetch(API+"/transactions/",{
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body:JSON.stringify(d)
-            });
-
-            await deleteOfflineEntry(d.id);
-
-        }catch{
-            return;
-        }
-    }
-
-},5000);
-
-// ---------- LOAD ENTRIES ----------
-
-window.deleteEntry = async function(id, type, date, shift, milkType, personId, litres, fat, amount) {
-    const confirmed = confirm(
-        `Delete this entry?\n\nDate: ${new Date(date).toLocaleDateString()} ${shift}\n${type === "supplier" ? "Supplier" : "Customer"} ID: ${personId}\nMilk: ${milkType}\nLitres: ${litres}L\nFat: ${fat}%\nAmount: ${formatMoney(amount)}`
-    );
-
-    if (!confirmed) return;
-
-    try {
-        let res = await fetch(`${API}/transactions/${id}`, {
-            method: "DELETE"
-        });
-
-        if (res.ok) {
-            if (type === "supplier") {
-                await loadSupplierEntries();
-                document.getElementById("supplierStatus").innerText = "Entry deleted";
-                document.getElementById("supplierStatus").style.color = "green";
-            } else {
-                await loadCustomerEntries();
-                await loadCustomers();
-                document.getElementById("customerStatus").innerText = "Entry deleted";
-                document.getElementById("customerStatus").style.color = "green";
-            }
-        } else {
-            const error = await res.json();
-            const statusElement = type === "supplier" ? "supplierStatus" : "customerStatus";
-            document.getElementById(statusElement).innerText = error.detail || "Unable to delete entry";
-            document.getElementById(statusElement).style.color = "red";
-        }
-    } catch (err) {
-        const statusElement = type === "supplier" ? "supplierStatus" : "customerStatus";
-        document.getElementById(statusElement).innerText = "Delete failed";
-        document.getElementById(statusElement).style.color = "red";
-        console.error(err);
-    }
-};
 
 // ---------- REPORT ----------
 async function getReport(){
@@ -783,11 +680,11 @@ async function getReport(){
     }
 
     try {
-        let res = await fetch(`${API}/reports/fortnight?start=${start}&end=${end}`);
+        let res = await apiFetch(`${API}/reports/fortnight?start=${start}&end=${end}`);
         let data = await res.json();
 
         // Apply search filter if present
-        const searchTerm = document.getElementById("reportSearch").value.trim();
+        const searchTerm = document.getElementById("reportSearch").value.trim().toLowerCase();
         if (searchTerm) {
             const filteredData = { ...data };
             if (currentReportType === "supplier") {
@@ -811,7 +708,7 @@ async function getReport(){
                     String(c.id).includes(searchTerm) || c.name.toLowerCase().includes(searchTerm)
                 );
                 filteredData.balances = data.balances.filter(b =>
-                    b.name.toLowerCase().includes(searchTerm)
+                    String(b.id).includes(searchTerm) || b.name.toLowerCase().includes(searchTerm)
                 );
             }
             currentReportData = data;
@@ -929,7 +826,7 @@ function generateSupplierTable(data) {
         html += `
             <tr>
                 <td>${supplier.id}</td>
-                <td>${supplier.name}</td>
+                <td>${escapeHtml(supplier.name)}</td>
                 <td>${(supplier.litres || 0).toFixed(2)} L</td>
                 <td>${formatMoney(supplier.amount)}</td>
             </tr>
@@ -980,7 +877,7 @@ function generateSupplierDetailTable(data) {
                 <td>${new Date(record.date).toLocaleDateString()}</td>
                 <td>${record.shift}</td>
                 <td>${record.supplier_id}</td>
-                <td>${record.name}</td>
+                <td>${escapeHtml(record.name)}</td>
                 <td>${(record.litres || 0).toFixed(2)} L</td>
                 <td>${(record.fat || 0).toFixed(2)}%</td>
                 <td>${formatMoney(record.amount)}</td>
@@ -1007,7 +904,14 @@ function generateCustomerSummary(data) {
         <p><strong>Total Litres:</strong> ${totalLitres.toFixed(2)} L</p>
         <p><strong>Total Amount:</strong> ${formatMoney(totalAmount)}</p>
         ${generateShiftSummaryRows(shiftTotals)}
+        ${generateCashSummary(data)}
     `;
+}
+
+function generateCashSummary(data) {
+    if (!data.cash) return "";
+    const total = Summary.totals(data.cash);
+    return `<p><strong>Cash sales (not included above):</strong> ${total.litres.toFixed(2)} L, ${formatMoney(total.amount)}</p>`;
 }
 
 function generateCustomerTable(data) {
@@ -1026,14 +930,14 @@ function generateCustomerTable(data) {
     `;
 
     data.customers.forEach(customer => {
-        const balance = data.balances.find(b => b.name === customer.name);
+        const balance = data.balances.find(b => b.id === customer.id);
         const balanceValue = balance ? balance.balance : 0;
         const balanceClass = balanceValue >= 0 ? "balance-positive" : "balance-negative";
 
         html += `
             <tr>
                 <td>${customer.id}</td>
-                <td>${customer.name}</td>
+                <td>${escapeHtml(customer.name)}</td>
                 <td>${(customer.litres || 0).toFixed(2)} L</td>
                 <td>${formatMoney(customer.amount)}</td>
                 <td><span class="${balanceClass}">${formatMoney(Math.abs(balanceValue))}</span></td>
@@ -1087,7 +991,7 @@ function generateCustomerDetailTable(data) {
                 <td>${new Date(record.date).toLocaleDateString()}</td>
                 <td>${record.shift}</td>
                 <td>${record.customer_id}</td>
-                <td>${record.name}</td>
+                <td>${escapeHtml(record.name)}</td>
                 <td>${(record.litres || 0).toFixed(2)} L</td>
                 <td>${(record.fat || 0).toFixed(2)}%</td>
                 <td>${formatMoney(record.amount)}</td>
@@ -1224,7 +1128,7 @@ function filterReport() {
             String(c.id).includes(searchTerm) || c.name.toLowerCase().includes(searchTerm)
         );
         filteredData.balances = currentReportData.balances.filter(b =>
-            b.name.toLowerCase().includes(searchTerm)
+            String(b.id).includes(searchTerm) || b.name.toLowerCase().includes(searchTerm)
         );
     } else if (currentReportType === "dairy") {
         const filteredDairy = {};
@@ -1251,27 +1155,34 @@ function exportReport() {
     if (currentReportType === "supplier") {
         csvContent = "Supplier ID,Supplier Name,Total Litres,Total Amount\n";
         currentReportData.suppliers.forEach(s => {
-            csvContent += `"${s.id}","${s.name}",${s.litres || 0},${s.amount || 0}\n`;
+            csvContent += `"${s.id}",${csvText(s.name)},${s.litres || 0},${s.amount || 0}\n`;
         });
 
         if (currentReportData.supplier_details && currentReportData.supplier_details.length) {
             csvContent += "\nDate,Shift,Supplier ID,Supplier Name,Litres,Fat,Amount\n";
             currentReportData.supplier_details.forEach(d => {
-                csvContent += `${d.date},${d.shift},${d.supplier_id},"${d.name}",${d.litres || 0},${d.fat || 0},${d.amount || 0}\n`;
+                csvContent += `${d.date},${d.shift},${d.supplier_id},${csvText(d.name)},${d.litres || 0},${d.fat || 0},${d.amount || 0}\n`;
             });
         }
     } else if (currentReportType === "customer") {
         csvContent = "Customer ID,Customer Name,Total Litres,Total Amount,Current Balance\n";
         currentReportData.customers.forEach(c => {
-            const balance = currentReportData.balances.find(b => b.name === c.name);
+            const balance = currentReportData.balances.find(b => b.id === c.id);
             const balanceValue = balance ? balance.balance : 0;
-            csvContent += `"${c.id}","${c.name}",${c.litres || 0},${c.amount || 0},${balanceValue}\n`;
+            csvContent += `"${c.id}",${csvText(c.name)},${c.litres || 0},${c.amount || 0},${balanceValue}\n`;
         });
 
         if (currentReportData.customer_details && currentReportData.customer_details.length) {
             csvContent += "\nDate,Shift,Customer ID,Customer Name,Litres,Fat,Amount\n";
             currentReportData.customer_details.forEach(d => {
-                csvContent += `${d.date},${d.shift},${d.customer_id},"${d.name}",${d.litres || 0},${d.fat || 0},${d.amount || 0}\n`;
+                csvContent += `${d.date},${d.shift},${d.customer_id},${csvText(d.name)},${d.litres || 0},${d.fat || 0},${d.amount || 0}\n`;
+            });
+        }
+
+        if (currentReportData.cash) {
+            csvContent += "\nDate,Shift,Cash sale,Milk,Litres,Rate,Amount\n";
+            currentReportData.cash.forEach(c => {
+                csvContent += `${c.date},${c.shift},Cash,${c.milk_type},${c.litres},${c.rate},${c.amount}\n`;
             });
         }
     } else if (currentReportType === "dairy") {
@@ -1287,18 +1198,9 @@ function exportReport() {
         });
     }
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `${currentReportType}_report_${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    saveFile(`${currentReportType}_report_${localDay()}.csv`, "text/csv", csvContent);
 }
 
-// ---------- DAIRY ----------
 // ---------- DAIRY ----------
 function setDairyShift(s) {
     dairyShift = s;
@@ -1330,7 +1232,7 @@ async function saveDairy() {
     };
 
     try {
-        let res = await fetch(API + "/dairy/", {
+        let res = await apiFetch(API + "/dairy/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
@@ -1345,7 +1247,7 @@ async function saveDairy() {
             }, 3000);
         } else {
             const error = await res.json();
-            status.innerHTML = `<div class="notification error">${error.detail || "Failed to save dairy entry"}</div>`;
+            status.innerHTML = `<div class="notification error">${escapeHtml(error.detail || "Failed to save dairy entry")}</div>`;
         }
     } catch {
         status.innerHTML = '<div class="notification error">Error saving dairy entry</div>';
@@ -1353,16 +1255,17 @@ async function saveDairy() {
 }
 
 function clearDairyForm() {
-    document.getElementById("dairyDate").value = new Date().toISOString().split("T")[0];
+    document.getElementById("dairyDate").value = localDay();
     document.getElementById("dairyLitres").value = "";
     document.getElementById("dairyFat").value = "";
     document.getElementById("dairySnf").value = "";
     document.getElementById("dairyAmount").value = "";
+    setDairyShift(currentShift());
 }
 
 async function loadDairyEntries() {
     try {
-        let res = await fetch(API + "/dairy/");
+        let res = await apiFetch(API + "/dairy/");
         let data = await res.json();
 
         displayDairyEntries(data);
@@ -1434,7 +1337,7 @@ function calculateSupplier(){
 function fetchSupplier(){
     const id = document.getElementById("supplierId").value;
     if (id){
-        fetch(`${API}/suppliers/${id}`)
+        apiFetch(`${API}/suppliers/${id}`)
             .then(res => {
                 if (!res.ok) throw new Error("Supplier not found");
                 return res.json();
@@ -1485,18 +1388,21 @@ function saveSupplier(){
         shift: shift
     };
 
+    if (editing.supplier) return void saveEdit("supplier", Object.assign(transaction, { person_id: Number(id) }));
+    if (!confirmLitres("supplier", Number(id), supplierMilk, litres)) return;
     saveTransaction(transaction, "supplier");
 }
 
 function clearSupplierForm(){
+    stopEditing("supplier");
     document.getElementById("supplierId").value = "";
     document.getElementById("supplierNameDisplay").innerText = "";
     document.getElementById("supplierLitres").value = "";
     document.getElementById("supplierFat").value = "";
     document.getElementById("supplierAmount").innerText = formatMoney(0);
-    document.getElementById("supplierDate").value = new Date().toISOString().split('T')[0];
-    setSupplierMilk("");
-    setSupplierShift("");
+    document.getElementById("supplierDate").value = localDay();
+    setSupplierMilk("buffalo");
+    setSupplierShift(currentShift());
 }
 
 // ---------- CUSTOMER ENTRY FUNCTIONS ----------
@@ -1530,7 +1436,7 @@ function calculateCustomer(){
 function fetchCustomer(){
     const id = document.getElementById("customerId").value;
     if (id){
-        fetch(`${API}/customers/${id}`)
+        apiFetch(`${API}/customers/${id}`)
             .then(res => {
                 if (!res.ok) throw new Error("Customer not found");
                 return res.json();
@@ -1550,6 +1456,13 @@ function fetchCustomer(){
 }
 
 function saveCustomer(){
+    if (cashMode) {
+        const button = document.getElementById("customerSaveBtn");
+        button.disabled = true; // a double tap must not record the sale twice
+        saveCash().finally(() => { button.disabled = false; });
+        return;
+    }
+
     const id = document.getElementById("customerId").value;
     const name = document.getElementById("customerNameDisplay").innerText;
     const litres = parseFloat(document.getElementById("customerLitres").value);
@@ -1579,17 +1492,71 @@ function saveCustomer(){
         shift: shift
     };
 
+    if (editing.customer) return void saveEdit("customer", Object.assign(transaction, { person_id: Number(id) }));
+    if (!confirmLitres("customer", Number(id), customerMilk, litres)) return;
     saveTransaction(transaction, "customer");
 }
 
+let cashMode = false;
+
+function setCashMode(cash){
+    cashMode = cash;
+    document.getElementById("regularModeBtn").classList.toggle("active", !cash);
+    document.getElementById("cashModeBtn").classList.toggle("active", cash);
+    document.getElementById("customerIdBlock").hidden = cash;
+    document.getElementById("customerStatus").innerText = "";
+}
+
+async function saveCash(){
+    const litres = parseFloat(document.getElementById("customerLitres").value);
+    const date = document.getElementById("customerDate").value;
+    const status = document.getElementById("customerStatus");
+
+    if (!(litres > 0) || !date) {
+        alert("Please enter the litres");
+        return;
+    }
+
+    if (editing.customer) {
+        await saveEdit("customer", { litres, date, shift: customerShift, milk_type: customerMilk });
+        return;
+    }
+
+    try {
+        const res = await apiFetch(API+"/cash/", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ litres, date, shift: customerShift, milk_type: customerMilk })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail);
+
+        status.innerText = `Cash sale saved: ${litres} L, ${formatMoney(data.amount)}`;
+        status.style.color = "green";
+        clearCustomerForm();
+        await loadCustomerEntries();
+    } catch (error) {
+        status.innerText = "NOT saved: " + error.message;
+        status.style.color = "red";
+    }
+}
+
+// A much larger or smaller amount than usual is often a typing slip (13 for 1.3).
+function confirmLitres(type, personId, milk, litres){
+    const usual = Summary.usualLitres(store.transactions(type), personId, milk);
+    if (!Summary.isUnusual(litres, usual)) return true;
+    return confirm(`Please check the litres.\n\nID ${personId} usually has about ${usual.toFixed(1)} L. You typed ${litres} L.\n\nSave anyway?`);
+}
+
 function clearCustomerForm(){
+    stopEditing("customer");
     document.getElementById("customerId").value = "";
     document.getElementById("customerNameDisplay").innerText = "";
     document.getElementById("customerLitres").value = "";
     document.getElementById("customerAmount").innerText = formatMoney(0);
-    document.getElementById("customerDate").value = new Date().toISOString().split('T')[0];
-    setCustomerMilk("");
-    setCustomerShift("");
+    document.getElementById("customerDate").value = localDay();
+    setCustomerMilk("buffalo");
+    setCustomerShift(currentShift());
 }
 
 // ---------- SHARED FUNCTIONS ----------
@@ -1605,7 +1572,7 @@ async function saveTransaction(transaction, type){
             date: transaction.date
         };
 
-        let res = await fetch(API+"/transactions/",{
+        let res = await apiFetch(API+"/transactions/",{
             method:"POST",
             headers:{"Content-Type":"application/json"},
             body:JSON.stringify(payload)
@@ -1631,73 +1598,9 @@ async function saveTransaction(transaction, type){
             document.getElementById(statusElement).style.color = "red";
         }
 
-    }catch{
-        await saveOfflineEntry(transaction);
+    }catch (error) {
         const statusElement = type === "supplier" ? "supplierStatus" : "customerStatus";
-        document.getElementById(statusElement).innerText = "Saved Offline";
-        document.getElementById(statusElement).style.color = "orange";
+        document.getElementById(statusElement).innerText = "NOT saved: " + error.message;
+        document.getElementById(statusElement).style.color = "red";
     }
 }
-
-async function loadSupplierEntries(){
-    try {
-        let res = await fetch(API+"/transactions/?person_type=supplier");
-        let data = await res.json();
-
-        let selected = document.getElementById("supplierDate").value;
-        let html="";
-
-        data.forEach(t=>{
-            let d = t.date.split("T")[0];
-
-            if(d!==selected) return;
-
-            let milkAbbrev = t.milk_type === "cow" ? "CM" : "BM";
-
-            html+=`
-            <div class="card entry-card">
-                <div class="entry-text">
-                    ${t.person_id} | ${milkAbbrev} | ${t.litres}L | ${t.fat}% | ${formatMoney(t.amount)}
-                </div>
-                <button class="delete-entry-btn" onclick="deleteEntry(${t.id}, 'supplier', '${t.date}', '${t.shift}', '${milkAbbrev}', ${t.person_id}, ${t.litres}, ${t.fat}, ${t.amount})">x</button>
-            </div>`;
-        });
-
-        document.getElementById("supplierEntries").innerHTML=html;
-    } catch (error) {
-        console.error("Error loading supplier entries:", error);
-        document.getElementById("supplierEntries").innerHTML = "<p>Failed to load entries</p>";
-    }
-}
-
-async function loadCustomerEntries(){
-    try {
-        let res = await fetch(API+"/transactions/?person_type=customer");
-        let data = await res.json();
-
-        let selected = document.getElementById("customerDate").value;
-        let html="";
-
-        data.forEach(t=>{
-            let d = t.date.split("T")[0];
-
-            if(d!==selected) return;
-
-            let milkAbbrev = t.milk_type === "cow" ? "CM" : "BM";
-
-            html+=`
-            <div class="card entry-card">
-                <div class="entry-text">
-                    ${t.person_id} | ${milkAbbrev} | ${t.litres}L | ${formatMoney(t.amount)}
-                </div>
-                <button class="delete-entry-btn" onclick="deleteEntry(${t.id}, 'customer', '${t.date}', '${t.shift}', '${milkAbbrev}', ${t.person_id}, ${t.litres}, 0, ${t.amount})">x</button>
-            </div>`;
-        });
-
-        document.getElementById("customerEntries").innerHTML=html;
-    } catch (error) {
-        console.error("Error loading customer entries:", error);
-        document.getElementById("customerEntries").innerHTML = "<p>Failed to load entries</p>";
-    }
-}
-

@@ -1,14 +1,44 @@
-.venv/
-venv/
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+venv/
 
+# Node
+node_modules/
+
+# Local databases and exported data
 *.db
 *.db.backup
-milk_backup_before_reset_*.db
+milk_backup_*.json
 
+# Spreadsheets hold real records, so only the sample templates are kept
+*.xlsx
+!templates/*.xlsx
+
+# Secrets and personal details
 .env
 .env.*
+drive-backend/people.json
+drive-backend/PASTE_INTO_GOOGLE.gs
+android/keystore/
+*.jks
+*.keystore
+keystore.properties
 
+# Android build
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.iml
+*.apk
+release/
+
+# Editors and OS
+.idea/
+.vscode/
+.claude/
 .DS_Store
 Thumbs.db

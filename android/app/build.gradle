@@ -1,0 +1,60 @@
+plugins {
+    id "com.android.application"
+}
+
+// The signing key is private and not in git. KEEP A COPY of android/keystore:
+// without it, phones will refuse updates to the installed app.
+def keyFile = rootProject.file("keystore/keystore.properties")
+def keyProps = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+
+android {
+    namespace "com.milkdistribution.app"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.milkdistribution.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 6      // increase by 1 for every new APK you hand out
+        versionName "1.3"
+    }
+
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile rootProject.file("keystore/milk-app.jks")
+                storePassword keyProps["password"]
+                keyAlias "milk-app"
+                keyPassword keyProps["password"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+// The screens live in ../frontend; copy them into the app as "www".
+def copyWeb = tasks.register("copyWeb", Sync) {
+    from(rootProject.file("../frontend")) {
+        include "index.html", "styles.css", "app.js", "store.js", "account.js",
+                "summary.js", "dashboard.js", "shell.js",
+                "xlsx.js", "importer.js", "importpage.js", "entries.js"
+    }
+    into layout.buildDirectory.dir("web/www")
+}
+android.sourceSets.main.assets.srcDir layout.buildDirectory.dir("web")
+tasks.named("preBuild") { dependsOn copyWeb }

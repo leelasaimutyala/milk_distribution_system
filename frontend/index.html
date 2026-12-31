@@ -12,23 +12,124 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body>
+<body class="logged-out">
 
-<div class="container">
+<!-- ===== ICONS (inside the app: they work offline and look the same on every phone) ===== -->
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-supplier" viewBox="0 0 24 24"><path d="M8 3h8M9 3v3l-2 3v11a1 1 0 001 1h8a1 1 0 001-1V9l-2-3V3M7 12h10"/></symbol>
+    <symbol id="i-customer" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></symbol>
+    <symbol id="i-reports" viewBox="0 0 24 24"><path d="M4 20h16M7 17v-6M12 17V5M17 17v-9"/></symbol>
+    <symbol id="i-dairy" viewBox="0 0 24 24"><path d="M3 20V9l6 4V9l6 4V4h5v16zM7 17h2M13 17h2"/></symbol>
+    <symbol id="i-rates" viewBox="0 0 24 24"><path d="M7 5h10M7 9h10M8 5c7 0 7 8 0 8H7l8 7"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3.5 3.5 0 010 6.5M18 14c3 .5 4 3 4 6"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/></symbol>
+    <symbol id="i-cow" viewBox="0 0 24 24"><path d="M7 8C4 8 3 6 3 4c2 2 4 1 6 2h6c2-1 4 0 6-2 0 2-1 4-4 4v6a5 5 0 01-10 0zM10 11v.5M14 11v.5M10 16h4"/></symbol>
+    <symbol id="i-buffalo" viewBox="0 0 24 24"><path d="M8 9C3 10 1 7 2 3c2 4 5 3 8 4h4c3-1 6 0 8-4 1 4-1 7-6 6v5a4 4 0 01-8 0zM10 12v.5M14 12v.5M10 17h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 019.9 4 8.5 8.5 0 1020 14z"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l4 4v13a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1zM8 3v5h7V3M8 21v-7h8v7"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 11l6-4M9 13l6 4"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16zM13 7l4 4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H4v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+</svg>
 
-    <!-- NAVIGATION TABS -->
-    <div class="tabs">
-        <button class="tab-btn active" data-tab="supplier-entry">Supplier Milk Entry</button>
-        <button class="tab-btn" data-tab="customer-entry">Customer Milk Entry</button>
-        <button class="tab-btn" data-tab="reports">Reports</button>
-        <button class="tab-btn" data-tab="dairy">Dairy</button>
-        <button class="tab-btn" data-tab="rates">Rates</button>
-        <button class="tab-btn" data-tab="suppliers">People & Payments</button>
+<!-- ===== LOGIN ===== -->
+<div id="login" class="container">
+    <h2>Milk Distribution App</h2>
+    <p>Log in with a Gmail address the owner has allowed.</p>
+
+    <label for="loginLink">Connection link</label>
+    <input id="loginLink" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+
+    <label for="loginEmail">Your Gmail</label>
+    <input id="loginEmail" type="email" placeholder="name@gmail.com" autocomplete="email">
+    <button id="sendCodeBtn" class="save">Send login code</button>
+
+    <div id="codeStep" hidden>
+        <label for="loginCode">6-digit code from the email</label>
+        <input id="loginCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <button id="verifyCodeBtn" class="save">Log in</button>
+    </div>
+    <p id="loginStatus" role="status"></p>
+</div>
+
+<div id="app" class="container">
+
+    <header class="topbar">
+        <button id="menuBtn" class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <span id="pageTitle">Home</span>
+        <button id="homeBtn" class="icon-btn" aria-label="Home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></button>
+    </header>
+
+    <div id="syncBar" role="status"></div>
+
+    <div id="menuShade" hidden></div>
+    <nav id="menu" hidden>
+        <button class="menu-item active" data-tab="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg> Home</button>
+        <button class="menu-item" data-tab="check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Daily Check</button>
+        <button class="menu-item" data-tab="reports"><svg class="icon" aria-hidden="true"><use href="#i-reports"/></svg> Reports</button>
+        <button class="menu-item" data-tab="dairy"><svg class="icon" aria-hidden="true"><use href="#i-dairy"/></svg> Dairy</button>
+        <button class="menu-item" data-tab="rates"><svg class="icon" aria-hidden="true"><use href="#i-rates"/></svg> Rates</button>
+        <button class="menu-item" data-tab="suppliers"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg> People &amp; Payments</button>
+        <button class="menu-item" data-tab="import"><svg class="icon" aria-hidden="true"><use href="#i-import"/></svg> Import from Excel</button>
+        <button class="menu-item" data-tab="account"><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg> Sync &amp; Users</button>
+    </nav>
+
+    <nav class="bottombar">
+        <button data-tab="supplier-entry"><svg class="icon" aria-hidden="true"><use href="#i-supplier"/></svg> Supplier</button>
+        <button data-tab="customer-entry"><svg class="icon" aria-hidden="true"><use href="#i-customer"/></svg> Customer</button>
+    </nav>
+
+    <!-- ===== HOME DASHBOARD ===== -->
+    <div id="home" class="tab-content active">
+        <div class="segmented">
+            <button data-kind="day" class="active">Today</button>
+            <button data-kind="fortnight">Fortnight</button>
+            <button data-kind="month">Month</button>
+            <button data-kind="custom">Custom</button>
+        </div>
+        <div id="periodNav" class="period">
+            <button id="prevPeriod" class="icon-btn" aria-label="Earlier">&lsaquo;</button>
+            <strong id="periodTitle"></strong>
+            <button id="nextPeriod" class="icon-btn" aria-label="Later">&rsaquo;</button>
+        </div>
+        <div id="customRange" class="date-range" hidden>
+            <input type="date" id="customStart" aria-label="From">
+            <span>to</span>
+            <input type="date" id="customEnd" aria-label="To">
+        </div>
+        <div class="dash-head">
+            <button id="dashBack" class="small" hidden>&lsaquo; Back</button>
+            <h3 id="dashHeading"></h3>
+        </div>
+        <input id="dashSearch" type="text" placeholder="Search by ID or name" hidden>
+        <div id="dashBody"></div>
+        <button id="dashExport" class="export wide"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg> Export CSV</button>
+    </div>
+
+    <!-- ===== DAILY CHECK ===== -->
+    <div id="check" class="tab-content">
+        <input id="checkDate" type="date" aria-label="Date">
+        <div class="row">
+            <button class="shift-btn" data-shift="AM"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> AM</button>
+            <button class="shift-btn" data-shift="PM"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> PM</button>
+        </div>
+        <div id="checkBody"></div>
     </div>
 
     <!-- ===== SUPPLIER MILK ENTRY TAB ===== -->
-    <div id="supplier-entry" class="tab-content active">
-        <h2>Supplier Milk Entry</h2>
+    <div id="supplier-entry" class="tab-content">
+
+        <div id="supplierEditBanner" class="edit-banner" hidden></div>
 
         <!-- DATE -->
         <input id="supplierDate" type="date">
@@ -43,73 +144,81 @@
 
         <!-- MILK TYPE -->
         <div class="row">
-            <button id="supplierCowBtn" class="milk-btn active">Cow</button>
-            <button id="supplierBuffaloBtn" class="milk-btn">Buffalo</button>
+            <button id="supplierCowBtn" class="milk-btn active"><svg class="icon" aria-hidden="true"><use href="#i-cow"/></svg> Cow</button>
+            <button id="supplierBuffaloBtn" class="milk-btn"><svg class="icon" aria-hidden="true"><use href="#i-buffalo"/></svg> Buffalo</button>
         </div>
 
         <!-- SHIFT -->
         <div class="row">
-            <button id="supplierAMBtn" class="shift-btn active">AM</button>
-            <button id="supplierPMBtn" class="shift-btn">PM</button>
+            <button id="supplierAMBtn" class="shift-btn active"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> AM</button>
+            <button id="supplierPMBtn" class="shift-btn"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> PM</button>
         </div>
 
         <!-- AMOUNT -->
         <h3 id="supplierAmount">Rs. 0</h3>
 
         <!-- ACTIONS -->
-        <button id="supplierSaveBtn" class="save">SAVE</button>
-        <button id="supplierClearBtn" class="clear">CLEAR</button>
+        <button id="supplierSaveBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> SAVE</button>
+        <button id="supplierClearBtn" class="clear"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg> CLEAR</button>
 
         <p id="supplierStatus"></p>
 
         <!-- ENTRIES -->
-        <h3>Today's Supplier Entries</h3>
+        <h3 id="supplierEntriesTitle">Today's entries</h3>
         <div id="supplierEntries"></div>
     </div>
 
     <!-- ===== CUSTOMER MILK ENTRY TAB ===== -->
     <div id="customer-entry" class="tab-content">
-        <h2>Customer Milk Entry</h2>
+
+        <div id="customerEditBanner" class="edit-banner" hidden></div>
 
         <!-- DATE -->
         <input id="customerDate" type="date">
 
+        <!-- REGULAR OR CASH -->
+        <div id="customerModeSwitch" class="segmented">
+            <button id="regularModeBtn" class="active"><svg class="icon" aria-hidden="true"><use href="#i-customer"/></svg> Regular</button>
+            <button id="cashModeBtn"><svg class="icon" aria-hidden="true"><use href="#i-cash"/></svg> Cash</button>
+        </div>
+
         <!-- ID -->
-        <input id="customerId" type="number" placeholder="Customer ID">
-        <p id="customerNameDisplay"></p>
+        <div id="customerIdBlock">
+            <input id="customerId" type="number" placeholder="Customer ID">
+            <p id="customerNameDisplay"></p>
+        </div>
 
         <!-- INPUTS -->
         <input id="customerLitres" type="number" placeholder="Litres">
 
         <!-- MILK TYPE -->
         <div class="row">
-            <button id="customerCowBtn" class="milk-btn active">Cow</button>
-            <button id="customerBuffaloBtn" class="milk-btn">Buffalo</button>
+            <button id="customerCowBtn" class="milk-btn active"><svg class="icon" aria-hidden="true"><use href="#i-cow"/></svg> Cow</button>
+            <button id="customerBuffaloBtn" class="milk-btn"><svg class="icon" aria-hidden="true"><use href="#i-buffalo"/></svg> Buffalo</button>
         </div>
 
         <!-- SHIFT -->
         <div class="row">
-            <button id="customerAMBtn" class="shift-btn active">AM</button>
-            <button id="customerPMBtn" class="shift-btn">PM</button>
+            <button id="customerAMBtn" class="shift-btn active"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> AM</button>
+            <button id="customerPMBtn" class="shift-btn"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> PM</button>
         </div>
 
         <!-- AMOUNT -->
         <h3 id="customerAmount">Rs. 0</h3>
 
         <!-- ACTIONS -->
-        <button id="customerSaveBtn" class="save">SAVE</button>
-        <button id="customerClearBtn" class="clear">CLEAR</button>
+        <button id="customerSaveBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> SAVE</button>
+        <button id="customerClearBtn" class="clear"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg> CLEAR</button>
 
         <p id="customerStatus"></p>
 
         <!-- ENTRIES -->
-        <h3>Today's Customer Entries</h3>
+        <h3 id="customerEntriesTitle">Today's entries</h3>
         <div id="customerEntries"></div>
     </div>
 
     <!-- ===== REPORTS TAB ===== -->
     <div id="reports" class="tab-content">
-        <h2>Reports</h2>
 
         <!-- REPORT CONTROLS -->
         <div class="report-controls">
@@ -125,9 +234,9 @@
             <div class="form-group">
                 <label>Report Type:</label>
                 <div class="row">
-                    <button id="supplierReportBtn" class="report-type-btn active">Suppliers</button>
-                    <button id="customerReportBtn" class="report-type-btn">Customers</button>
-                    <button id="dairyReportBtn" class="report-type-btn">Dairy</button>
+                    <button id="supplierReportBtn" class="report-type-btn active"><svg class="icon" aria-hidden="true"><use href="#i-supplier"/></svg> Suppliers</button>
+                    <button id="customerReportBtn" class="report-type-btn"><svg class="icon" aria-hidden="true"><use href="#i-customer"/></svg> Customers</button>
+                    <button id="dairyReportBtn" class="report-type-btn"><svg class="icon" aria-hidden="true"><use href="#i-dairy"/></svg> Dairy</button>
                 </div>
             </div>
 
@@ -137,8 +246,8 @@
             </div>
 
             <div class="report-actions">
-                <button id="reportBtn" class="save">Generate Report</button>
-                <button id="exportBtn" class="export">Export CSV</button>
+                <button id="reportBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-reports"/></svg> Generate Report</button>
+                <button id="exportBtn" class="export"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg> Export CSV</button>
             </div>
         </div>
 
@@ -151,7 +260,6 @@
 
     <!-- ===== DAIRY TAB ===== -->
     <div id="dairy" class="tab-content">
-        <h2>Dairy Entry</h2>
 
         <!-- DAIRY FORM -->
         <div class="dairy-form">
@@ -163,8 +271,8 @@
             <div class="form-group">
                 <label>Shift:</label>
                 <div class="row">
-                    <button id="dairyAMBtn" class="shift-btn active">AM</button>
-                    <button id="dairyPMBtn" class="shift-btn">PM</button>
+                    <button id="dairyAMBtn" class="shift-btn active"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> AM</button>
+                    <button id="dairyPMBtn" class="shift-btn"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> PM</button>
                 </div>
             </div>
 
@@ -190,8 +298,8 @@
                 <input id="dairyAmount" type="number" placeholder="Total amount" step="0.01" min="0">
             </div>
 
-            <button id="saveDairyBtn" class="save">Save Dairy Entry</button>
-            <button id="clearDairyBtn" class="clear">Clear</button>
+            <button id="saveDairyBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Save Dairy Entry</button>
+            <button id="clearDairyBtn" class="clear"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg> Clear</button>
 
             <p id="dairyStatus"></p>
         </div>
@@ -203,7 +311,6 @@
 
     <!-- ===== RATES TAB ===== -->
     <div id="rates" class="tab-content">
-        <h2>Milk Rate Configuration</h2>
 
         <div id="currentRates"></div>
 
@@ -214,16 +321,16 @@
         <div class="form-group">
             <label>Person Type:</label>
             <div class="row">
-                <button id="ratesSupplierBtn" class="person-btn active">Supplier</button>
-                <button id="ratesCustomerBtn" class="person-btn">Customer</button>
+                <button id="ratesSupplierBtn" class="person-btn active"><svg class="icon" aria-hidden="true"><use href="#i-supplier"/></svg> Supplier</button>
+                <button id="ratesCustomerBtn" class="person-btn"><svg class="icon" aria-hidden="true"><use href="#i-customer"/></svg> Customer</button>
             </div>
         </div>
 
         <div class="form-group">
             <label>Select Milk Type:</label>
             <div class="row">
-                <button id="ratesCowBtn" class="milk-btn active">Cow</button>
-                <button id="ratesBuffaloBtn" class="milk-btn">Buffalo</button>
+                <button id="ratesCowBtn" class="milk-btn active"><svg class="icon" aria-hidden="true"><use href="#i-cow"/></svg> Cow</button>
+                <button id="ratesBuffaloBtn" class="milk-btn"><svg class="icon" aria-hidden="true"><use href="#i-buffalo"/></svg> Buffalo</button>
             </div>
         </div>
 
@@ -232,14 +339,13 @@
             <input id="newRateInput" type="number" placeholder="Enter new rate" min="1" step="0.1">
         </div>
 
-        <button id="updateRateBtn" class="save">Update Rate</button>
+        <button id="updateRateBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Update Rate</button>
 
         <p id="rateStatus"></p>
     </div>
 
     <!-- ===== SUPPLIERS TAB ===== -->
     <div id="suppliers" class="tab-content">
-        <h2>People & Payments</h2>
 
         <!-- SUPPLIERS SECTION -->
         <div class="section">
@@ -255,7 +361,7 @@
                 <input id="manageSupplierName" type="text" placeholder="Enter supplier name">
             </div>
 
-            <button id="addSupplierBtn" class="save">Add Supplier</button>
+            <button id="addSupplierBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg> Add Supplier</button>
 
             <p id="manageSupplierStatus"></p>
 
@@ -279,7 +385,7 @@
                 <input id="manageCustomerName" type="text" placeholder="Enter customer name">
             </div>
 
-            <button id="addCustomerBtn" class="save">Add Customer</button>
+            <button id="addCustomerBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg> Add Customer</button>
 
             <p id="manageCustomerStatus"></p>
 
@@ -303,21 +409,101 @@
                 <input id="paymentAmount" type="number" placeholder="Enter payment amount" min="0.01" step="0.01">
             </div>
 
-            <button id="makePaymentBtn" class="save">Record Payment</button>
+            <button id="makePaymentBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-cash"/></svg> Record Payment</button>
 
             <p id="paymentStatus"></p>
         </div>
     </div>
 
+    <!-- ===== IMPORT FROM EXCEL ===== -->
+    <div id="import" class="tab-content">
+        <p id="importStatus" role="status"></p>
+        <div id="importPreview"></div>
+        <button id="importUndo" class="clear" hidden>Undo last import</button>
+        <div class="section">
+            <h3>Suppliers list</h3>
+            <p>A sheet with the columns <strong>ID</strong> and <strong>Name</strong>.</p>
+            <button class="save" data-choose="importSupplier"><svg class="icon" aria-hidden="true"><use href="#i-supplier"/></svg> Choose Excel file</button>
+            <input id="importSupplier" data-import="supplier" type="file" accept=".xlsx" hidden>
+        </div>
+        <div class="section">
+            <h3>Customers list</h3>
+            <p>A sheet with the columns <strong>ID</strong> and <strong>Name</strong>.</p>
+            <button class="save" data-choose="importCustomer"><svg class="icon" aria-hidden="true"><use href="#i-customer"/></svg> Choose Excel file</button>
+            <input id="importCustomer" data-import="customer" type="file" accept=".xlsx" hidden>
+        </div>
+        <div class="section">
+            <h3>Monthly milk sheet</h3>
+            <p>Your month sheet: supplier IDs across the top, two rows (AM, PM) for each date.</p>
+            <button class="save" data-choose="importMilk"><svg class="icon" aria-hidden="true"><use href="#i-dairy"/></svg> Choose Excel file</button>
+            <input id="importMilk" data-import="milk" type="file" accept=".xlsx" hidden>
+        </div>
+    </div>
+
+    <!-- ===== SYNC & USERS TAB ===== -->
+    <div id="account" class="tab-content">
+
+        <div class="section">
+            <h3>Google Drive</h3>
+            <p>Logged in as <strong id="accountEmail"></strong></p>
+            <button id="syncNowBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg> Sync now</button>
+        </div>
+
+        <div id="conflictsBox" class="section" hidden>
+            <h3>Changed on two phones</h3>
+            <p>These were changed by two people at the same time. The later change was kept. Please check them.</p>
+            <div id="conflictsList"></div>
+        </div>
+
+        <div id="ownerSection" class="section" hidden>
+            <h3>People who can use this app</h3>
+            <div id="membersList"></div>
+            <label for="memberEmail">Add a person by Gmail</label>
+            <input id="memberEmail" type="email" placeholder="name@gmail.com" autocomplete="off">
+            <button id="addMemberBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg> Add person</button>
+            <p id="membersStatus" role="status"></p>
+            <label for="shareLink">Connection link to send them</label>
+            <input id="shareLink" type="text" readonly>
+            <button id="shareLinkBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg> Share link</button>
+        </div>
+
+        <div class="section">
+            <h3>Appearance</h3>
+            <div class="segmented">
+                <button data-theme-choice="system">Same as phone</button>
+                <button data-theme-choice="light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> Light</button>
+                <button data-theme-choice="dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> Dark</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Backup</h3>
+            <button id="exportBackupBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Save a backup file</button>
+            <button id="importBackupBtn" class="save"><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg> Restore missing records from a file</button>
+            <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
+            <p id="backupStatus" role="status"></p>
+        </div>
+
+        <button id="logoutBtn" class="clear"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Log out</button>
+    </div>
+
 </div>
 
 <!-- MAIN SCRIPT -->
-<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="summary.js"></script>
+<script src="xlsx.js"></script>
+<script src="importer.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
+<script src="entries.js"></script>
+<script src="dashboard.js"></script>
+<script src="shell.js"></script>
+<script src="importpage.js"></script>
 
 <!-- SERVICE WORKER -->
 <script>
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !window.Android) {
     navigator.serviceWorker.register('pwa/service-worker.js')
         .then(() => console.log("Service Worker Registered"));
 }

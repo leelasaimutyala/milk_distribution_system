@@ -1,9 +1,18 @@
-const CACHE_NAME = "milk-app-cache-v4";
+const CACHE_NAME = "milk-app-cache-v8";
 
 const urlsToCache = [
     "/",
     "/index.html",
     "/app.js",
+    "/store.js",
+    "/account.js",
+    "/summary.js",
+    "/dashboard.js",
+    "/shell.js",
+    "/xlsx.js",
+    "/importer.js",
+    "/importpage.js",
+    "/entries.js",
     "/styles.css"
 ];
 
